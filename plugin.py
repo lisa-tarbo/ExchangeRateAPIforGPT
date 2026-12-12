@@ -17,6 +17,7 @@ app = Flask(__name__)
 # Documentation: https://www.exchangerate-api.com/docs/python-currency-api
 EXCHANGE_RATE_URL = "https://v6.exchangerate-api.com/v6/"
 ERROR_STRING = "The authorization header is missing a Bearer token key or doesn't match the required key."  # pragma: allowlist secret
+UPSTREAM_FAILED_STRING = "Failed to reach the exchange rate API."
 MISSING_KEY_STRING = (
     "Missing EXCHANGE_RATE_API_KEY environment variable."  # pragma: allowlist secret
 )
@@ -72,8 +73,9 @@ def get_gbp_rate():
         return str(e), 500
     except requests.Timeout:
         return "The exchange rate API request timed out. Please try again later.", 504
-    except requests.RequestException as e:
-        return f"Failed to reach the exchange rate API: {e}", 502
+    except requests.RequestException:
+        # The exception text contains the request URL, which includes the API key.
+        return UPSTREAM_FAILED_STRING, 502
 
 
 # This route contains the core functionality to get todays exchange rate for USD to ZAR and return it as a number
@@ -99,5 +101,6 @@ def get_usd_rate():
         return str(e), 500
     except requests.Timeout:
         return "The exchange rate API request timed out. Please try again later.", 504
-    except requests.RequestException as e:
-        return f"Failed to reach the exchange rate API: {e}", 502
+    except requests.RequestException:
+        # The exception text contains the request URL, which includes the API key.
+        return UPSTREAM_FAILED_STRING, 502

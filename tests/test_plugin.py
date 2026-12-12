@@ -304,3 +304,21 @@ def test_usd_rate_returns_502_when_upstream_response_is_not_valid_json(
     assert "Unexpected response from the exchange rate API" in response.get_data(
         as_text=True
     )
+
+
+@pytest.mark.parametrize("path", ["/GBPRate", "/USDRate"])
+def test_upstream_failure_response_does_not_leak_api_key(client, monkeypatch, path):
+    # Arrange: requests includes the URL, and so the API key, in its exception text.
+    monkeypatch.setenv("EXCHANGE_RATE_API_KEY", "demo-api-key")
+    monkeypatch.setenv("SERVICE_AUTH_KEY", "demo-service-key")
+    error = plugin.requests.ConnectionError(
+        "Max retries exceeded with url: /v6/demo-api-key/latest/GBP"
+    )
+    monkeypatch.setattr(plugin.requests, "get", Mock(side_effect=error))
+
+    # Act
+    response = client.get(path, headers={"Authorization": "Bearer demo-service-key"})
+
+    # Assert: only the generic message is returned to the caller.
+    assert response.status_code == 502
+    assert response.get_data(as_text=True) == plugin.UPSTREAM_FAILED_STRING

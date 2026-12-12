@@ -61,7 +61,7 @@ paths:
                 type: string
                 examples:
                   upstreamRequestFailed:
-                    value: "Failed to reach the exchange rate API: 503 Server Error"
+                    value: "Failed to reach the exchange rate API."
                   unexpectedPayload:
                     value: "Unexpected response from the exchange rate API: 'conversion_rates'"
         '504':
@@ -110,7 +110,7 @@ paths:
                 type: string
                 examples:
                   upstreamRequestFailed:
-                    value: "Failed to reach the exchange rate API: 503 Server Error"
+                    value: "Failed to reach the exchange rate API."
                   unexpectedPayload:
                     value: "Unexpected response from the exchange rate API: 'conversion_rates'"
         '504':
