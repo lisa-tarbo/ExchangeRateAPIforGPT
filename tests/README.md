@@ -1,33 +1,22 @@
 # Testing the Exchange Rate API for GPT Actions
 
 Multiple ways to test:
-1. Unit tests with pytest
-2. Directly to the 3rd party [Exchange Rate API using Jupyter Notebook](#1-provider-integration-test-jupyter-notebook)
-3. Against locally running [Flask web app API](#2-local-web-app-api-test-with-postman) using Postman
-4. Against cloud hosted [web app API running on PythonAnywhere](#3-api-client-test-with-pythonanywhere)
-5. Testing a GPT Action using the OpenAPI schema. See [GPT Action setup notes](#gpt-action-setup)
+1. [Automated unit tests with pytest](#1-automated-unit-tests-with-pytest)
+2. Directly to the 3rd party [Exchange Rate API using Jupyter Notebook](#2-provider-integration-test-jupyter-notebook)
+3. Against locally running [Flask web app API](#3-flask-local-web-app-api-test-with-postman) using Postman
+4. Against cloud hosted [web app API running on PythonAnywhere](#4-api-client-test-with-pythonanywhere)
+5. Testing a GPT Action using the OpenAPI schema. See [GPT Action setup notes](#5-gpt-action-setup)
 
 
 ## 1) Automated unit tests with pytest
 
-Run the automated test suite from the repository root:
+Run `python -m pytest -q` from the repository root. Command, gotchas and coverage are in [AGENTS.md](../AGENTS.md#testing).
 
-```console
-python -m pytest -q
-```
-
-What is covered:
-
-- Health check endpoint (`GET /`)
-- Authenticated GBP and USD endpoint success paths (`GET /GBPRate`, `GET /USDRate`)
-- Auth failure behavior for protected endpoints
-- Missing `EXCHANGE_RATE_API_KEY` behavior
-
-The pytest suite uses Flask's test client and mocks upstream provider calls, so tests run quickly and do not require live API calls.
+The suite uses Flask's test client and mocks upstream provider calls, so it runs quickly with no live API calls.
 
 ## 2) Provider integration test Jupyter notebook
 
-`test-exchange-rate-api.ipynb` calls ExchangeRate-API directly.
+[`tests/test-exchange-rate-api.ipynb`](./test-exchange-rate-api.ipynb) calls ExchangeRate-API directly.
 
 Required environment variable:
 
@@ -37,19 +26,11 @@ setx EXCHANGE_RATE_API_KEY "your_exchange_rate_api_key"
 
 If you use `setx`, restart VS Code before running notebook cells.
 
+NOTE: see [AGENTS.md gotchas](../AGENTS.md#gotchas) on how notebooks read keys.
+
 ## 3) Flask local web app API test with Postman
 
-```console
-
-$env:EXCHANGE_RATE_API_KEY = "your_exchange_rate_api_key" # pragma: allowlist secret
-$env:SERVICE_AUTH_KEY = "your_service_auth_key" # pragma: allowlist secret
-
-$env:FLASK_APP = "plugin.py"
-$env:FLASK_ENV = "development"
-
-# Run the plugin in Flask locally
-flask --app plugin run
-```
+Run the API locally with `flask --app plugin run --debug` and the keys set. See [AGENTS.md](../AGENTS.md#useful-commands).
 
 Health check URL against locally running Flask web-based API:
 ```text
@@ -69,16 +50,17 @@ Include `Authorization: Bearer <SERVICE_AUTH_KEY>` for protected endpoints.
 1. Login to your PythonAnywhere account
 2. Follow these instructions for Flask on Python: https://help.pythonanywhere.com/pages/Flask
 
-3. Then upload these files for the "mysite" folder:
-    - plugin.py and
-    - openapi.yaml
-    - .env
+3. Upload these files to the "mysite" folder:
+    - `plugin.py`
+    - `.env` (holds `EXCHANGE_RATE_API_KEY` and `SERVICE_AUTH_KEY`)
 
-In a PythonAnywhere Bash console, install the required packages:
+    `openapi.yaml` is not uploaded. See [AGENTS.md](../AGENTS.md#runtime-configuration).
 
-```console
-pip install flask requests python-dotenv
-```
+4. In a PythonAnywhere Bash console, install the required packages:
+
+    ```console
+    pip install flask requests python-dotenv
+    ```
 
 ### 4.1) Test with Postman
 
@@ -91,9 +73,9 @@ Use Postman to call:
 Include `Authorization: Bearer <SERVICE_AUTH_KEY>` for these protected endpoints.
 
 ### 4.2) Test with Jupyter Notebook
-`test-exchange-rate-plugin.ipynb`
+[`tests/test-exchange-rate-plugin.ipynb`](./test-exchange-rate-plugin.ipynb)
 
-NOTE: the SERVICE_AUTH_KEY is needed
+- Set `API_BASE_URL` and `SERVICE_AUTH_KEY` as described in [AGENTS.md gotchas](../AGENTS.md#gotchas).
 
 --------------------------------------------------------------------------------------------
 
@@ -101,7 +83,7 @@ NOTE: the SERVICE_AUTH_KEY is needed
 
 Reference: https://help.openai.com/en/articles/8770868-gpt-builder
 
-Use `openapi.yaml` as the action schema and configure Bearer authentication with `SERVICE_AUTH_KEY`.
+Use `openapi.yaml` as the action schema and configure Bearer authentication with `SERVICE_AUTH_KEY`. Change the hardcoded `servers` URL if you deployed your own copy (see [AGENTS.md](../AGENTS.md#gotchas)).
 
 ### POC Prompt/Instructions for GPT Action
 You are a currency insights assistant focused on GBP/ZAR and USD/ZAR.
