@@ -7,6 +7,17 @@ This POC project is a lightweight REST API that exposes two focused currency end
 
 It demonstrates calling an API from an OpenAI GPT Action and from a Dimagi Open Chat Studio (OCS) Custom Action (https://github.com/dimagi/open-chat-studio).
 
+## Contents
+
+- [Prerequisites](#prerequisites)
+- [Setup](#local-setup-windows--vs-code)
+- [Run and test](#run-and-test)
+- [How it works](#architecture-overview)
+- [API endpoints](#api-surface)
+- [Authentication and errors](#authentication-design)
+- [OpenAPI contract](#openapi-contract)
+- [More testing options](./tests/README.md)
+
 ## What This Project Demonstrates
 
 - Design: wraps a third-party exchange-rate provider behind an internal API.
@@ -16,6 +27,70 @@ It demonstrates calling an API from an OpenAI GPT Action and from a Dimagi Open 
 - Testing layers: [see here](./tests/README.md)
 - Pre-commit hooks for linting and secret scanning. See [AGENTS.md](./AGENTS.md#useful-commands).
 - Keys are loaded from environment variables or a local `.env` file (git-ignored). See [Runtime configuration](./AGENTS.md#runtime-configuration).
+
+## Prerequisites
+
+- Windows with VS Code (the setup commands below use PowerShell)
+- Git
+- Python 3.10+
+- ExchangeRate-API key: https://v6.exchangerate-api.com
+
+Only for some tasks:
+
+- GPT Actions account, to demonstrate a GPT Action: https://chatgpt.com/gpts
+- PythonAnywhere account, for hosted testing: https://www.pythonanywhere.com
+- VS Code Jupyter extension, to run the notebooks in `tests/`
+
+## Local Setup (Windows + VS Code)
+
+1. Get the code:
+
+    ```console
+    git clone https://github.com/lisa-jwayela/ExchangeRateAPIforGPT.git
+    cd ExchangeRateAPIforGPT
+    ```
+
+2. Create and activate a virtual environment:
+
+    ```console
+    python -m venv .venv
+    .venv\Scripts\Activate.ps1
+    python -m pip install --upgrade pip
+    ```
+
+3. Install the packages and the pre-commit hooks:
+
+    ```console
+    pip install flask requests python-dotenv pytest ipykernel pre-commit
+    pre-commit install
+    ```
+
+4. Set the two keys. `EXCHANGE_RATE_API_KEY` comes from ExchangeRate-API. `SERVICE_AUTH_KEY` is a secret you make up, which callers send as the Bearer token.
+
+    ```console
+    $env:EXCHANGE_RATE_API_KEY = "your_exchange_rate_api_key" # pragma: allowlist secret
+    $env:SERVICE_AUTH_KEY = "your_service_auth_key" # pragma: allowlist secret
+    ```
+
+    These last until you close the terminal. To keep them, put both in a git-ignored `.env` file in the project root instead. See [Runtime configuration](./AGENTS.md#runtime-configuration).
+
+## Run and test
+
+With the virtual environment active, from the repository root:
+
+1. Run the API:
+
+    ```console
+    flask --app plugin run
+    ```
+
+2. Open http://127.0.0.1:5000/ in a browser. You should see `Health Check: Your exchange rate API plugin is working`.
+
+3. Run the automated tests in a second terminal (activate the virtual environment there too):
+
+    ```console
+    python -m pytest -q
+    ```
 
 ## Architecture Overview
 
@@ -59,7 +134,7 @@ All responses are plain text. The protected endpoints (`/GBPRate`, `/USDRate`) c
 | 401 | `Authorization` header is missing or the Bearer token doesn't match `SERVICE_AUTH_KEY` | The authorization header is missing a Bearer token key or doesn't match the required key. |
 | 500 | `EXCHANGE_RATE_API_KEY` is not set | Missing EXCHANGE_RATE_API_KEY environment variable. |
 | 500 | `SERVICE_AUTH_KEY` is not set | Missing SERVICE_AUTH_KEY environment variable. |
-| 502 | Upstream provider unreachable, or returned invalid JSON or a payload without `conversion_rates` / `ZAR` | `Failed to reach the exchange rate API: <detail>` or `Unexpected response from the exchange rate API: <detail>` |
+| 502 | Upstream provider unreachable, or returned invalid JSON or a payload without `conversion_rates` / `ZAR` | `Failed to reach the exchange rate API.` or `Unexpected response from the exchange rate API: <detail>` |
 | 504 | Upstream provider didn't respond within 10 seconds | The exchange rate API request timed out. Please try again later. |
 
 ## OpenAPI Contract
@@ -74,44 +149,6 @@ All responses are plain text. The protected endpoints (`/GBPRate`, `/USDRate`) c
 This makes the API easier to integrate with GPT Actions, OCS custom actions and tooling such as Postman.
 
 > **Note:** the `servers` URL is hardcoded to the author's deployment. See [AGENTS.md](./AGENTS.md#gotchas).
-
-## Prerequisites
-
-- Python 3.10+
-- Flask, requests and python-dotenv (used by `plugin.py`)
-- pytest (to run the automated tests)
-- ipykernel and the VS Code Jupyter extension (only to run the notebooks in `tests/`)
-- ExchangeRate-API key: https://v6.exchangerate-api.com
-- GPT Actions account if you want to demonstrate this: https://chatgpt.com/gpts
-- Optional PythonAnywhere account for hosted testing: https://www.pythonanywhere.com
-
-## Local Setup (Windows + VS Code)
-
-```console
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-
-pip install pre-commit
-pre-commit install
-
-pip install flask requests python-dotenv pytest ipykernel
-
-$env:EXCHANGE_RATE_API_KEY = "your_exchange_rate_api_key" # pragma: allowlist secret
-$env:SERVICE_AUTH_KEY = "your_service_auth_key" # pragma: allowlist secret
-```
-
-Alternatively, put both keys in a git-ignored `.env` file in the project root. See [Runtime configuration](./AGENTS.md#runtime-configuration).
-
-Then, with the virtual environment active and from the repository root:
-
-```console
-# Run the API locally at http://127.0.0.1:5000/
-flask --app plugin run
-
-# Run the automated tests
-python -m pytest -q
-```
 
 ## Testing Strategy
 

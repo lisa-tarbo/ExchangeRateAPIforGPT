@@ -47,10 +47,10 @@ Include `Authorization: Bearer <SERVICE_AUTH_KEY>` for protected endpoints.
 
 ## 4) API client test with PythonAnywhere
 
-1. Login to your PythonAnywhere account
+1. Login to your PythonAnywhere account (https://www.pythonanywhere.com/)
 2. Follow these instructions for Flask on Python: https://help.pythonanywhere.com/pages/Flask
 
-3. Upload these files to the "mysite" folder:
+3. Upload these files to the PythonAnywhere "mysite" folder:
     - `plugin.py`
     - `.env` (holds `EXCHANGE_RATE_API_KEY` and `SERVICE_AUTH_KEY`)
 
