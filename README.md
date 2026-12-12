@@ -5,17 +5,17 @@ This POC project is a lightweight REST API that exposes two focused currency end
 - GBP to ZAR
 - USD to ZAR
 
-It is used to demonstrate a custom GPT Action calling an API for OpenAI GPT Actions and for Dimagi Open Chat Studio (OCS) Custom Actions (https://github.com/dimagi/open-chat-studio)
+It demonstrates calling an API from an OpenAI GPT Action and from a Dimagi Open Chat Studio (OCS) Custom Action (https://github.com/dimagi/open-chat-studio).
 
 ## What This Project Demonstrates
 
 - Design: wraps a third-party exchange-rate provider behind an internal API.
-- OpenAPI 3.1 specification for GPT Action compatibility. See [OpenAPI](#openapi-contract)
+- OpenAPI 3.1 specification for GPT Action compatibility. See [OpenAPI](#openapi-contract).
 - Security: protected endpoints with HTTP Bearer token. See [Auth Design](#authentication-design)
 - Easy deployment: hosted verification path on [PythonAnywhere](./tests/README.md#4-api-client-test-with-pythonanywhere).
 - Testing layers: [see here](./tests/README.md)
 - Pre-commit hooks for linting and secret scanning. See [AGENTS.md](./AGENTS.md#useful-commands).
-- Keys are loaded from environment variables or a local `.env` file (git-ignored). See [Runtime configuration](./AGENTS.md#runtime-configuration)
+- Keys are loaded from environment variables or a local `.env` file (git-ignored). See [Runtime configuration](./AGENTS.md#runtime-configuration).
 
 ## Architecture Overview
 
@@ -38,7 +38,7 @@ For this POC, returning a plain text value keeps the API simple for GPT Actions 
 
 The `/GBPRate` and `/USDRate` endpoints use HTTP Bearer token authentication.
 
-- This is a deliberate security design for testing how GPT Actions and OCS custom actions (as [Authentication Providers](https://docs.openchatstudio.com/concepts/team/authentication_providers/)) handle security
+- This is a deliberate security design for testing how GPT Actions and OCS custom actions (configured through [Authentication Providers](https://docs.openchatstudio.com/concepts/team/authentication_providers/)) handle security.
 - GPT Actions can work with this pattern when configured via OpenAPI.
 - `SERVICE_AUTH_KEY` is loaded from environment variables, not hardcoded secrets.
 
@@ -47,13 +47,6 @@ Request example:
 ```http
 GET /GBPRate
 Authorization: Bearer <SERVICE_AUTH_KEY>
-```
-
-Auth failure response:
-
-```http
-401 Unauthorized
-The authorization header is missing a Bearer token key or doesn't match the required key.
 ```
 
 ### Error responses
@@ -68,8 +61,6 @@ All responses are plain text. The protected endpoints (`/GBPRate`, `/USDRate`) c
 | 500 | `SERVICE_AUTH_KEY` is not set | Missing SERVICE_AUTH_KEY environment variable. |
 | 502 | Upstream provider unreachable, or returned invalid JSON or a payload without `conversion_rates` / `ZAR` | `Failed to reach the exchange rate API: <detail>` or `Unexpected response from the exchange rate API: <detail>` |
 | 504 | Upstream provider didn't respond within 10 seconds | The exchange rate API request timed out. Please try again later. |
-
-The `EXCHANGE_RATE_API_KEY` check runs before the Bearer token check, so a missing upstream key returns 500 even if the caller's token is wrong.
 
 ## OpenAPI Contract
 
